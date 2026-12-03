@@ -1,0 +1,1163 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Operazione Ludopatia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Permanent+Marker&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+  /* Plancia da torneo vestita come il volantino: feltro verde dominante,
+     bianco, nero e rosso delle fiche. Un solo aspetto, deciso: niente variante chiara.
+     Quadrante a forma di fiche, adesivi bianchi con ombra nera per ciò che conta. */
+  :root{
+    --feltro:#1e7b46; --luce:#25904f; --tavolo:#176a3b; --scuro:#11522d; --bordo:#0c3f22;
+    --testo:#ffffff; --fioco:#cdeedb; --carta:#ffffff; --nero:#0d0d0d; --rosso:#e3263b;
+    --inchiostro:#34443a; --linea:rgba(255,255,255,.42);
+    --display:"Anton", "Oswald", Impact, "Arial Narrow", sans-serif;
+    --mano:"Permanent Marker", "Comic Sans MS", cursive;
+    --corpo:"IBM Plex Sans", system-ui, -apple-system, sans-serif;
+    color-scheme: dark;
+  }
+
+  *{box-sizing:border-box}
+  html{ background:var(--feltro) }
+  body{
+    margin:0; color:var(--testo); min-height:100%;
+    background:var(--feltro) radial-gradient(ellipse 90% 60% at 50% 0%, var(--luce) 0%, var(--feltro) 60%) no-repeat;
+    font-family:var(--corpo); font-size:15px; line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+  .plancia{
+    max-width:84rem; margin:0 auto;
+    padding-left:max(16px, env(safe-area-inset-left, 0px));
+    padding-right:max(16px, env(safe-area-inset-right, 0px));
+    padding-block:1.1rem 2.5rem;
+    display:flex; flex-direction:column; gap:1rem;
+  }
+
+  /* ---------- testata ---------- */
+  .testata{ display:flex; align-items:center; gap:.7rem 1rem; flex-wrap:wrap }
+  .marchio{ display:flex; flex-direction:column; margin-right:auto; min-width:0 }
+  .marchio h1{
+    font-family:var(--display); font-weight:400; line-height:1; margin:0;
+    font-size:clamp(1.7rem, 3.4vw, 2.5rem); letter-spacing:.01em; text-transform:uppercase;
+    color:var(--testo); text-shadow:3px 3px 0 var(--nero);
+  }
+  .marchio span{
+    font-family:var(--mano); font-size:.95rem; margin-top:.4rem; width:fit-content;
+    transform:rotate(-1.5deg); transform-origin:left; border-bottom:3px solid var(--nero); padding-bottom:.05rem;
+  }
+  .chip{
+    font-size:.64rem; font-weight:600; letter-spacing:.14em; text-transform:uppercase; white-space:nowrap;
+    color:var(--nero); background:var(--carta); border:2px solid var(--nero); border-radius:999px;
+    padding:.22rem .7rem; box-shadow:2px 2px 0 var(--nero);
+  }
+  .chip.tardiva{ background:var(--rosso); color:var(--testo) }
+  .chip.corre{ background:var(--nero); color:var(--testo); border-color:var(--nero) }
+
+  /* ---------- pannelli ---------- */
+  .pannello{ background:var(--tavolo); border:1px solid var(--bordo); border-radius:10px; min-width:0 }
+  .testa{
+    display:flex; align-items:center; justify-content:space-between; gap:.6rem; flex-wrap:wrap;
+    padding:.85rem 1rem .6rem;
+  }
+  h2{
+    font-family:var(--display); font-weight:400; font-size:1.05rem; margin:0;
+    letter-spacing:.06em; text-transform:uppercase; color:var(--testo);
+  }
+  .eti{ font-size:.63rem; font-weight:600; letter-spacing:.16em; text-transform:uppercase; color:var(--fioco) }
+
+  .sopra{ display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:1rem }
+  @media (max-width:900px){ .sopra{ grid-template-columns:minmax(0,1fr) } }
+  .colonna{ display:flex; flex-direction:column; gap:1rem; min-width:0 }
+
+  /* ---------- quadrante a fiche ---------- */
+  .orologio{
+    display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center;
+    gap:1.5rem 2.2rem; padding:1.6rem 1.6rem 1.4rem;
+  }
+  @media (max-width:640px){
+    .orologio{ grid-template-columns:minmax(0,1fr); justify-items:center; text-align:center; padding:1.2rem 1rem }
+  }
+  .quadrante{
+    position:relative; width:clamp(14rem, 27vw, 24rem); max-width:100%;
+    aspect-ratio:1; container-type:inline-size;
+  }
+  @media (max-width:640px){ .quadrante{ width:min(100%, 19rem) } }
+  .quadrante svg{ width:100%; height:100%; display:block; transform:rotate(-90deg); overflow:visible }
+  .quadrante circle{ fill:none }
+  #fondo{ fill:var(--scuro) !important }
+  #bordo-rosso{ stroke:var(--rosso); stroke-width:9 }
+  #bordo-bianco{ stroke:var(--carta); stroke-width:9; stroke-dasharray:25 25 }
+  #tacche{ stroke:var(--linea); stroke-width:1.6; stroke-dasharray:3 4 }
+  #traccia{ stroke:var(--bordo); stroke-width:7 }
+  #arco{ stroke:var(--carta); stroke-width:7; stroke-linecap:round;
+         transition:stroke-dashoffset 1s linear, stroke .3s }
+  body.allarme #arco{ stroke:var(--rosso) }
+  .centro{
+    position:absolute; inset:0; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:.2rem;
+  }
+  #livello{ font-size:4.8cqw; font-weight:600; letter-spacing:.16em; text-transform:uppercase; color:var(--fioco) }
+  #tempo{
+    font-family:var(--display); font-weight:400; font-size:23cqw; line-height:1;
+    font-variant-numeric:tabular-nums; text-shadow:.04em .04em 0 var(--nero);
+    background:none; border:0; color:var(--testo); padding:0 .1em; cursor:pointer; border-radius:4px;
+  }
+  #tempo:focus-visible{ outline:2px solid var(--carta); outline-offset:4px }
+  body.allarme #tempo{ color:var(--rosso); text-shadow:.04em .04em 0 var(--carta) }
+  body.pausa #tempo{ opacity:.55 }
+  #stato{ font-size:4cqw; font-weight:600; letter-spacing:.12em; text-transform:uppercase; color:var(--fioco); border-radius:999px; padding:.05em .7em }
+  body.pausa #stato{ background:var(--carta); color:var(--nero) }
+
+  .info{ display:flex; flex-direction:column; gap:1rem; min-width:0 }
+  @media (max-width:640px){ .info{ align-items:center } }
+  #bui{
+    font-family:var(--display); font-weight:400; line-height:1;
+    font-size:clamp(2.8rem, 6vw, 4.8rem); font-variant-numeric:tabular-nums;
+    text-shadow:3px 3px 0 var(--nero);
+  }
+  #prossimi{ font-size:.9rem; color:var(--fioco); margin-top:.5rem }
+  #prossimi b{ color:var(--testo); font-weight:600 }
+  .tempi{ display:flex; gap:1.6rem; margin:0; flex-wrap:wrap }
+  @media (max-width:640px){ .tempi{ justify-content:center } }
+  .tempi dd{ margin:0; font-family:var(--display); font-size:1.4rem; font-variant-numeric:tabular-nums }
+  .tempi dd.oro{ text-shadow:2px 2px 0 var(--nero) }
+
+  /* ---------- pulsanti ---------- */
+  button{
+    font-family:var(--corpo); font-size:.72rem; font-weight:600; letter-spacing:.08em; text-transform:uppercase;
+    color:var(--testo); background:transparent; border:2px solid var(--linea); border-radius:6px;
+    padding:.55rem .85rem; cursor:pointer;
+    transition:border-color .15s, color .15s, background .15s, transform .1s, box-shadow .1s;
+  }
+  button:hover:not(:disabled){ border-color:var(--carta) }
+  button:focus-visible{ outline:2px solid var(--carta); outline-offset:2px }
+  button:disabled{ opacity:.3; cursor:not-allowed }
+  button.pieno{ background:var(--carta); border-color:var(--nero); color:var(--nero); box-shadow:3px 3px 0 var(--nero) }
+  button.pieno:hover:not(:disabled){ border-color:var(--nero); transform:translate(1px,1px); box-shadow:2px 2px 0 var(--nero) }
+  button.pieno:active:not(:disabled){ transform:translate(3px,3px); box-shadow:0 0 0 var(--nero) }
+  button.rischio:hover:not(:disabled){ border-color:var(--rosso); background:var(--rosso); color:var(--testo) }
+  button.armato{ border-color:var(--rosso); background:var(--rosso); color:var(--testo) }
+
+  .comandi{ display:flex; flex-wrap:wrap; gap:.45rem; align-items:center }
+  @media (max-width:640px){ .comandi{ justify-content:center } }
+  #via{ min-width:7.5rem; padding-block:.75rem; font-size:.82rem }
+  .gruppo{ display:flex }
+  .gruppo button{ border-radius:0; margin-left:-2px }
+  .gruppo button:first-child{ border-radius:6px 0 0 6px; margin-left:0 }
+  .gruppo button:last-child{ border-radius:0 6px 6px 0 }
+  .gruppo button:hover{ position:relative }
+
+  #modifica{ display:flex; gap:.4rem; align-items:center; flex-wrap:wrap; grid-column:1 / -1; justify-content:center }
+  input[type="text"], input[type="number"]{
+    font-family:var(--corpo); font-size:.95rem; color:var(--testo);
+    background:var(--scuro); border:1px solid var(--bordo); border-radius:6px;
+    padding:.55rem .65rem; min-width:0; width:6rem;
+  }
+  input::placeholder{ color:var(--fioco); opacity:.8 }
+  input:focus-visible{ outline:2px solid var(--carta); outline-offset:1px }
+  #errore{ color:var(--testo); background:var(--rosso); border-radius:4px; padding:.1rem .45rem; font-size:.8rem }
+
+  /* ---------- tessere ---------- */
+  .tessere{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:1rem }
+  .tessera{ padding:.85rem 1rem .9rem; display:flex; flex-direction:column; gap:.1rem }
+  .tessera b{
+    font-family:var(--display); font-weight:400; font-size:clamp(1.7rem, 3vw, 2.2rem);
+    line-height:1.15; font-variant-numeric:tabular-nums; text-shadow:2px 2px 0 var(--nero);
+  }
+  .tessera .sub{ font-size:.76rem; color:var(--fioco) }
+  .tessera.soldi{ background:var(--carta); color:var(--nero); border:2px solid var(--nero); box-shadow:4px 4px 0 var(--nero) }
+  .tessera.soldi b{ text-shadow:none; color:var(--nero) }
+  .tessera.soldi .eti{ color:var(--rosso) }
+  .tessera.soldi .sub{ color:var(--inchiostro) }
+
+  /* ---------- fiche: bianco, nero, rosso come le pile ---------- */
+  .barra{
+    display:flex; height:.65rem; margin:0 1rem .75rem; border-radius:999px;
+    overflow:hidden; background:var(--scuro); gap:2px; border:1px solid var(--bordo);
+  }
+  .barra span{ height:100%; transition:flex-grow .4s }
+  .c-buy{ background:var(--carta) } .c-reb{ background:var(--nero) } .c-add{ background:var(--rosso) }
+  .voce{
+    display:grid; grid-template-columns:.7rem minmax(0,1fr) auto auto; align-items:baseline;
+    gap:.6rem; padding:.4rem 1rem; font-size:.9rem;
+  }
+  .voce i{ width:.7rem; height:.7rem; border-radius:50%; align-self:center; box-shadow:0 0 0 1.5px var(--carta) }
+  .voce.somma i{ box-shadow:none }
+  .voce small{ color:var(--fioco); font-size:.76rem; text-align:right }
+  .voce b{ font-weight:600; font-variant-numeric:tabular-nums; text-align:right; min-width:5.5rem }
+  .voce.somma{ border-top:1px solid var(--bordo); margin-top:.35rem; padding-block:.7rem .6rem; align-items:center }
+  .voce.somma span{ font-size:.66rem; font-weight:600; letter-spacing:.16em; text-transform:uppercase }
+  .voce.somma b{ font-family:var(--display); font-weight:400; font-size:1.9rem; text-shadow:2px 2px 0 var(--nero) }
+  .regole{
+    border-top:1px solid var(--bordo); padding:.7rem 1rem .85rem;
+    font-size:.76rem; color:var(--fioco); display:flex; flex-wrap:wrap; gap:.4rem .9rem; align-items:center;
+  }
+  .regole label{ display:flex; gap:.4rem; align-items:center }
+  .mini{ width:5.2rem !important; padding:.3rem .45rem !important; font-size:.82rem !important }
+
+  /* ---------- struttura ---------- */
+  .legenda{ font-size:.72rem; color:var(--fioco); display:flex; gap:.9rem }
+  .legenda i{ display:inline-block; width:.6rem; height:.6rem; border-radius:50%; margin-right:.35rem; vertical-align:baseline }
+  .legenda .l-ora{ background:var(--carta); box-shadow:0 0 0 1.5px var(--nero) }
+  .legenda .l-tard{ background:var(--rosso); box-shadow:0 0 0 1.5px var(--carta) }
+  #livelli{
+    display:flex; gap:.45rem; overflow-x:auto; list-style:none; margin:0;
+    padding:.15rem 1rem 1.1rem; scrollbar-width:thin;
+  }
+  #livelli li{
+    flex:0 0 5.6rem; background:var(--scuro); border:1px solid var(--bordo); border-radius:8px;
+    padding:.45rem .6rem .5rem; display:flex; flex-direction:column; gap:.05rem;
+  }
+  #livelli .n{ font-size:.6rem; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:var(--fioco); display:flex; align-items:center; gap:.35rem }
+  #livelli .bb{ font-family:var(--display); font-size:1.05rem; font-variant-numeric:tabular-nums; white-space:nowrap }
+  #livelli .m{ font-size:.72rem; color:var(--fioco) }
+  #livelli li.tardiva .n::after{ content:""; width:.45rem; height:.45rem; border-radius:50%; background:var(--rosso); box-shadow:0 0 0 1.5px var(--carta) }
+  #livelli li.passato{ opacity:.4 }
+  #livelli li.ora{ background:var(--carta); color:var(--nero); border:2px solid var(--nero); box-shadow:3px 3px 0 var(--nero) }
+  #livelli li.ora .n, #livelli li.ora .m{ color:var(--inchiostro) }
+
+  /* ---------- giocatori ---------- */
+  #aggiungi{ display:flex; gap:.45rem; flex:1 1 18rem; max-width:26rem }
+  #nome{ flex:1; width:auto }
+  .gioc{
+    display:grid; grid-template-columns:minmax(0,1fr) auto auto; align-items:center;
+    gap:.55rem 1.2rem; padding:.7rem 1rem; border-top:1px solid var(--bordo);
+  }
+  @media (max-width:760px){ .gioc{ grid-template-columns:minmax(0,1fr) } }
+  .gioc.fuori .chi, .gioc.fuori .reb{ opacity:.4 }
+  .chi{ display:flex; flex-direction:column; min-width:0 }
+  .chi b{ font-weight:600; font-size:1rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+  .chi span{ font-size:.8rem; color:var(--fioco); font-variant-numeric:tabular-nums }
+  .chi span em, .chi span strong{ font-style:normal; font-weight:600; color:var(--testo) }
+  .reb, .azioni{ display:flex; gap:.3rem; flex-wrap:wrap }
+  .reb button, .azioni button{ padding:.4rem .55rem; font-size:.68rem; letter-spacing:.03em; font-variant-numeric:tabular-nums }
+  .reb button.usato{ background:var(--carta); border-color:var(--carta); color:var(--nero) }
+  .reb button.usato small{ font-size:.66rem; margin-left:.2rem }
+  .azioni button.addon{ background:var(--rosso); border-color:var(--rosso); color:var(--testo) }
+  .azioni button.esce{ background:var(--nero); border-color:var(--nero); color:var(--testo) }
+  #vuoto{ padding:2.2rem 1rem; text-align:center; color:var(--fioco); font-size:.9rem; border-top:1px solid var(--bordo) }
+
+  @media (max-width:520px){ .testata .chip{ display:none } }
+  .scorciatoie{ margin:0; font-size:.7rem; color:var(--fioco); letter-spacing:.04em }
+  .scorciatoie kbd{ font-family:var(--corpo); border:1px solid var(--linea); border-radius:3px; padding:0 .3rem; font-size:.66rem; color:var(--testo) }
+  @media (max-width:640px){ .scorciatoie{ display:none } }
+
+  /* ---------- valore del buio in euro ---------- */
+  .valori{ display:grid; grid-template-columns:repeat(auto-fit, minmax(6.2rem, 1fr)); gap:.6rem; padding:0 1rem .5rem }
+  .valori > div{ display:flex; flex-direction:column; background:var(--scuro); border:1px solid var(--bordo); border-radius:8px; padding:.5rem .7rem }
+  .valori b{ font-family:var(--display); font-weight:400; font-size:1.65rem; line-height:1.2; font-variant-numeric:tabular-nums; text-shadow:2px 2px 0 var(--nero) }
+  .valori .sub{ font-size:.72rem; color:var(--fioco) }
+  .valori > div:first-child{ background:var(--carta); color:var(--nero); border:2px solid var(--nero); box-shadow:3px 3px 0 var(--nero) }
+  .valori > div:first-child b{ text-shadow:none }
+  .valori > div:first-child .eti{ color:var(--rosso) }
+  .valori > div:first-child .sub{ color:var(--inchiostro) }
+  #e-tasso{ font-size:.66rem; font-weight:600; letter-spacing:.08em; text-transform:uppercase; border-radius:999px; padding:.15rem .6rem; border:1.5px solid var(--linea); color:var(--fioco) }
+  #e-tasso.giu{ background:var(--rosso); border-color:var(--rosso); color:var(--testo) }
+  #e-tasso.su{ background:var(--carta); border-color:var(--carta); color:var(--nero) }
+  .nota{ margin:0; padding:.35rem 1rem .95rem; font-size:.8rem; color:var(--fioco); line-height:1.55 }
+  .nota b{ color:var(--testo); font-weight:600 }
+
+  /* ---------- premi: ciambella da riempire a mano ---------- */
+  :root{ --p1:#ffffff; --p2:#e3263b; --p3:#0d0d0d; --p4:#9ad9b2; --p5:#f4a3ad; --p6:#6b6b6b }
+  .posti{ display:flex; align-items:center; gap:.4rem }
+  .posti button{ padding:.28rem .55rem; font-size:.64rem; letter-spacing:.04em; border-width:1.5px }
+  #n-posti{ font-size:.72rem; color:var(--fioco); min-width:5.6rem; text-align:center }
+  .premi-corpo{
+    display:grid; grid-template-columns:minmax(8.5rem, 11rem) minmax(0,1fr);
+    gap:1rem 1.2rem; align-items:center; padding:.2rem 1rem .3rem;
+  }
+  @media (max-width:460px){
+    .premi-corpo{ grid-template-columns:minmax(0,1fr) }
+    .ciambella{ width:min(100%, 13rem) !important; justify-self:center }
+  }
+  .ciambella{ position:relative; aspect-ratio:1; width:100%; max-width:100% }
+  #torta{ width:100%; height:100%; display:block; transform:rotate(-90deg) }
+  #torta circle{ fill:none }
+  #torta .pista{ stroke:var(--scuro); stroke-width:26 }
+  #torta .fetta{ stroke-width:24; transition:stroke-dasharray .3s ease, stroke-dashoffset .3s ease, stroke-width .2s }
+  #torta .fetta.attiva{ stroke-width:32 }
+  .centro-torta{
+    position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; padding:22%;
+  }
+  .centro-torta b{ font-family:var(--display); font-weight:400; font-size:1.75rem; line-height:1.1; text-shadow:2px 2px 0 var(--nero); font-variant-numeric:tabular-nums }
+  #ct-pct{ font-size:.68rem; color:var(--fioco); line-height:1.3 }
+  #premi{ display:flex; flex-direction:column; gap:.4rem; min-width:0 }
+  .premio-riga{
+    display:grid; grid-template-columns:minmax(0,1fr) auto auto; align-items:baseline; gap:0 .7rem;
+    padding:.35rem .6rem .2rem; border-radius:8px; border:1px solid transparent; transition:background .15s, border-color .15s;
+  }
+  .premio-riga.attiva{ background:var(--scuro); border-color:var(--bordo) }
+  .premio-riga .pos{ font-size:.7rem; font-weight:600; letter-spacing:.12em; text-transform:uppercase; display:flex; align-items:center; gap:.45rem; cursor:pointer }
+  .premio-riga .pos::before{ content:""; width:.7rem; height:.7rem; border-radius:50%; background:var(--c); box-shadow:0 0 0 1.5px var(--carta) }
+  .premio-riga .pct{ font-size:.78rem; color:var(--fioco); font-variant-numeric:tabular-nums }
+  .premio-riga b{ font-family:var(--display); font-weight:400; font-size:1.3rem; line-height:1.1; text-shadow:2px 2px 0 var(--nero); font-variant-numeric:tabular-nums; min-width:3.6rem; text-align:right }
+  .premio-riga input[type="range"]{
+    grid-column:1 / -1; width:100%; margin:.15rem 0 0; height:1.5rem; background:transparent;
+    -webkit-appearance:none; appearance:none; cursor:pointer;
+  }
+  .premio-riga input[type="range"]::-webkit-slider-runnable-track{
+    height:.55rem; border-radius:999px; border:1px solid var(--bordo);
+    background:linear-gradient(to right, var(--c) 0 var(--v), var(--scuro) var(--v) 100%);
+  }
+  .premio-riga input[type="range"]::-moz-range-track{
+    height:.55rem; border-radius:999px; border:1px solid var(--bordo);
+    background:linear-gradient(to right, var(--c) 0 var(--v), var(--scuro) var(--v) 100%);
+  }
+  .premio-riga input[type="range"]::-webkit-slider-thumb{
+    -webkit-appearance:none; appearance:none; width:1.2rem; height:1.2rem; border-radius:50%;
+    background:var(--c); border:2px solid var(--nero); box-shadow:2px 2px 0 var(--nero); margin-top:calc(-.325rem - 1px);
+  }
+  .premio-riga input[type="range"]::-moz-range-thumb{
+    width:1.2rem; height:1.2rem; border-radius:50%; background:var(--c); border:2px solid var(--nero); box-shadow:2px 2px 0 var(--nero);
+  }
+  .premio-riga[data-k="2"] input[type="range"]::-webkit-slider-thumb{ border-color:var(--carta) }
+  .premio-riga[data-k="2"] input[type="range"]::-moz-range-thumb{ border-color:var(--carta) }
+  .premio-riga input[type="range"]:focus-visible{ outline:2px solid var(--carta); outline-offset:3px; border-radius:999px }
+  #premi-nota.avviso b{ background:var(--rosso); color:var(--testo); border-radius:4px; padding:0 .35rem }
+
+  /* ---------- modalità tavolo: solo quello che si legge da lontano ---------- */
+  #sala{
+    position:fixed; inset:0; z-index:20; overflow:hidden;
+    background:var(--feltro) radial-gradient(ellipse 80% 70% at 50% 35%, var(--luce) 0%, var(--feltro) 70%) no-repeat;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2.2vh; text-align:center;
+    padding:calc(env(safe-area-inset-top, 0px) + 4.5rem) max(16px, env(safe-area-inset-right, 0px))
+            calc(env(safe-area-inset-bottom, 0px) + 2rem) max(16px, env(safe-area-inset-left, 0px));
+  }
+  #v-testa{
+    position:absolute; top:calc(env(safe-area-inset-top, 0px) + 1rem);
+    left:max(16px, env(safe-area-inset-left, 0px)); right:max(16px, env(safe-area-inset-right, 0px));
+    display:flex; justify-content:space-between; align-items:center; gap:1rem;
+  }
+  #v-testa .marchio h1{ font-size:1.3rem; text-shadow:2px 2px 0 var(--nero) }
+  #v-testa .comandi{ flex-wrap:nowrap }
+  #v-livello{ font-size:clamp(.9rem, 2.2vw, 1.5rem); font-weight:600; letter-spacing:.2em; text-transform:uppercase; color:var(--fioco) }
+  #v-livello b{ background:var(--rosso); color:var(--testo); border-radius:999px; padding:.05em .6em; font-weight:600 }
+  #v-tempo{ font-family:var(--display); font-weight:400; font-size:min(28vw, 40vh); line-height:.95; font-variant-numeric:tabular-nums; text-shadow:.035em .035em 0 var(--nero) }
+  body.allarme #v-tempo{ color:var(--rosso); text-shadow:.035em .035em 0 var(--carta) }
+  body.pausa #v-tempo{ opacity:.5 }
+  #v-bui{
+    font-family:var(--display); font-weight:400; font-size:min(10vw, 13vh); line-height:1.05; font-variant-numeric:tabular-nums;
+    background:var(--carta); color:var(--nero); border:3px solid var(--nero); border-radius:14px;
+    padding:.05em .45em .1em; box-shadow:6px 6px 0 var(--nero);
+  }
+  #v-prossimi{ font-size:clamp(1rem, 2.4vw, 1.7rem); color:var(--fioco); margin-top:.6vh }
+  #v-prossimi b{ color:var(--testo); font-weight:600 }
+  #v-piede{ display:flex; gap:1rem 3.5vw; flex-wrap:wrap; justify-content:center; margin-top:1.5vh }
+  #v-piede div{ display:flex; flex-direction:column }
+  #v-piede b{ font-family:var(--display); font-weight:400; font-size:clamp(1.3rem, 3vw, 2.4rem); font-variant-numeric:tabular-nums; text-shadow:2px 2px 0 var(--nero) }
+  #v-barra{ position:absolute; left:0; bottom:0; height:8px; background:var(--carta); transition:width 1s linear }
+  body.allarme #v-barra{ background:var(--rosso) }
+
+  @media (prefers-reduced-motion: reduce){ *{ transition:none !important; animation:none !important } }
+</style>
+
+
+<div class="plancia">
+  <header class="testata">
+    <div class="marchio">
+      <h1>Operazione Ludopatia</h1>
+      <span>Torneo rebuy · 10 € ogni ingresso</span>
+    </div>
+    <span class="chip" id="fase">Registrazione aperta</span>
+    <span class="chip" id="corsa">In pausa</span>
+    <button id="apri-sala" title="Timer a schermo intero, da mettere sulla TV">Modalità tavolo</button>
+    <button id="nuovo" class="rischio">Nuovo torneo</button>
+  </header>
+
+  <div class="sopra">
+    <section class="pannello orologio" aria-label="Cronometro">
+      <div class="quadrante">
+        <svg viewBox="0 0 200 200" aria-hidden="true">
+          <circle id="fondo" cx="100" cy="100" r="95"></circle>
+          <circle id="bordo-rosso" cx="100" cy="100" r="95.5"></circle>
+          <circle id="bordo-bianco" cx="100" cy="100" r="95.5"></circle>
+          <circle id="traccia" cx="100" cy="100" r="82"></circle>
+          <circle id="arco" cx="100" cy="100" r="82"></circle>
+          <circle id="tacche" cx="100" cy="100" r="72"></circle>
+        </svg>
+        <div class="centro">
+          <span id="livello">Livello 1 / 19</span>
+          <button id="tempo" title="Clicca per cambiare il tempo">30:00</button>
+          <span id="stato">tocca per cambiare</span>
+        </div>
+      </div>
+
+      <div class="info">
+        <div>
+          <div class="eti">Bui</div>
+          <div id="bui">50 / 100</div>
+          <div id="prossimi">—</div>
+        </div>
+        <dl class="tempi">
+          <div><dt class="eti">In gioco da</dt><dd id="trascorso">0 min</dd></div>
+          <div><dt class="eti" id="tard-eti">Tardiva tra</dt><dd id="tardiva" class="oro">—</dd></div>
+        </dl>
+        <div class="comandi">
+          <button id="via" class="pieno">Avvia</button>
+          <div class="gruppo">
+            <button id="prec" title="Livello precedente" aria-label="Livello precedente">◀</button>
+            <button id="succ" title="Livello successivo" aria-label="Livello successivo">▶</button>
+          </div>
+          <div class="gruppo">
+            <button id="meno1">−1 min</button>
+            <button id="piu1">+1 min</button>
+          </div>
+          <button id="azzera" class="rischio" title="Riporta il livello al tempo pieno">Riparti</button>
+        </div>
+        <p class="scorciatoie"><kbd>Spazio</kbd> avvia/pausa · <kbd>←</kbd> <kbd>→</kbd> livello · <kbd>T</kbd> modalità tavolo</p>
+      </div>
+
+      <form id="modifica" hidden>
+        <label for="nuovotempo" class="eti">Tempo rimasto</label>
+        <input type="text" id="nuovotempo" inputmode="numeric" placeholder="12:30" autocomplete="off">
+        <button type="submit" class="pieno">Imposta</button>
+        <button type="button" id="annullatempo">Annulla</button>
+        <span id="errore" hidden>Scrivi 12:30 oppure 12</span>
+      </form>
+    </section>
+
+    <div class="colonna">
+      <div class="tessere">
+        <div class="pannello tessera"><span class="eti">Giocatori</span><b id="t-gioc">0</b><span class="sub" id="t-gioc-sub">nessun iscritto</span></div>
+        <div class="pannello tessera soldi"><span class="eti">Montepremi</span><b id="t-soldi" class="oro">0 €</b><span class="sub" id="t-soldi-sub">0 ingressi</span></div>
+        <div class="pannello tessera"><span class="eti">Stack medio</span><b id="t-medio">—</b><span class="sub" id="t-medio-sub">tra chi è in gioco</span></div>
+        <div class="pannello tessera"><span class="eti">Rebuy</span><b id="t-reb">0</b><span class="sub" id="t-reb-sub">0 add-on</span></div>
+      </div>
+
+      <section class="pannello" aria-label="Quanto vale un buio in euro">
+        <div class="testa"><h2>Quanto vale un buio</h2><span id="e-tasso">—</span></div>
+        <div class="valori">
+          <div><span class="eti">Big blind</span><b id="e-bb">—</b><span class="sub" id="e-bb-sub">—</span></div>
+          <div><span class="eti">Small blind</span><b id="e-sb">—</b><span class="sub" id="e-sb-sub">—</span></div>
+          <div><span class="eti">1.000 fiche</span><b id="e-mille">—</b><span class="sub" id="e-mille-sub">—</span></div>
+        </div>
+        <p class="nota" id="e-nota">Aggiungi i giocatori: il valore si calcola dividendo gli euro incassati per le fiche in gioco.</p>
+      </section>
+
+      <section class="pannello" aria-label="Fiche in gioco">
+        <div class="testa"><h2>Fiche in gioco</h2></div>
+        <div class="barra" aria-hidden="true">
+          <span class="c-buy" id="b-buy"></span><span class="c-reb" id="b-reb"></span><span class="c-add" id="b-add"></span>
+        </div>
+        <div class="voce"><i class="c-buy"></i><span>da buy-in</span><small id="c-buy"></small><b id="f-buy">0</b></div>
+        <div class="voce"><i class="c-reb"></i><span>da rebuy</span><small id="c-reb"></small><b id="f-reb">0</b></div>
+        <div class="voce"><i class="c-add"></i><span>da add-on</span><small id="c-add"></small><b id="f-add">0</b></div>
+        <div class="voce somma"><i></i><span>Totale fiche</span><small></small><b id="f-tot">0</b></div>
+        <div class="regole">
+          <label for="set-buy">buy-in <input type="number" class="mini" id="set-buy" min="0" step="500"></label>
+          <label for="set-add">add-on <input type="number" class="mini" id="set-add" min="0" step="500"></label>
+          <span>fiche · rebuy da 15k, 20k, 25k, 30k, 35k</span>
+        </div>
+      </section>
+
+      <section class="pannello" aria-label="Premi">
+        <div class="testa">
+          <h2>Premi</h2>
+          <div class="posti">
+            <button type="button" id="posto-meno" aria-label="Togli un posto premiato">− posto</button>
+            <span id="n-posti">3 premiati</span>
+            <button type="button" id="posto-piu" aria-label="Aggiungi un posto premiato">+ posto</button>
+          </div>
+        </div>
+        <div class="premi-corpo">
+          <div class="ciambella">
+            <svg id="torta" viewBox="0 0 200 200" aria-hidden="true"><circle class="pista" cx="100" cy="100" r="80"></circle></svg>
+            <div class="centro-torta"><span class="eti" id="ct-eti">Montepremi</span><b id="ct-euro">0 €</b><span id="ct-pct"></span></div>
+          </div>
+          <div id="premi"></div>
+        </div>
+        <p class="nota" id="premi-nota">Muovi un cursore: gli altri premi si adattano da soli e il totale resta 100%.</p>
+      </section>
+    </div>
+  </div>
+
+  <section class="pannello" aria-label="Struttura dei livelli">
+    <div class="testa">
+      <h2>Struttura</h2>
+      <span class="legenda"><span><i class="l-ora"></i>adesso</span><span><i class="l-tard"></i>tardiva</span></span>
+    </div>
+    <ol id="livelli"></ol>
+  </section>
+
+  <section class="pannello" aria-label="Giocatori">
+    <div class="testa">
+      <h2>Registro giocatori</h2>
+      <form id="aggiungi" autocomplete="off">
+        <input type="text" id="nome" placeholder="Nome giocatore" aria-label="Nome giocatore">
+        <button type="submit" class="pieno">Aggiungi</button>
+      </form>
+    </div>
+    <div id="lista"></div>
+  </section>
+</div>
+
+<div id="sala" hidden role="dialog" aria-label="Modalità tavolo">
+  <div id="v-testa">
+    <div class="marchio"><h1>Operazione Ludopatia</h1></div>
+    <div class="comandi">
+      <button id="v-via" class="pieno">Avvia</button>
+      <button id="chiudi-sala">Esci</button>
+    </div>
+  </div>
+  <div id="v-livello">Livello 1 di 19</div>
+  <div id="v-tempo">30:00</div>
+  <div id="v-bui">50 / 100</div>
+  <div id="v-prossimi">—</div>
+  <div id="v-piede">
+    <div><span class="eti">In gioco</span><b id="v-gioc">0</b></div>
+    <div><span class="eti">Stack medio</span><b id="v-medio">—</b></div>
+    <div><span class="eti">Montepremi</span><b id="v-soldi" class="oro">0 €</b></div>
+    <div><span class="eti">Big blind vale</span><b id="v-euro">—</b></div>
+    <div><span class="eti" id="v-tard-eti">Tardiva tra</span><b id="v-tard">—</b></div>
+  </div>
+  <div id="v-barra"></div>
+</div>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+
+const QUOTA = 10;                              // euro: buy-in, ogni rebuy, add-on
+const TAGLI = [15000, 20000, 25000, 30000, 35000];    // fiche per taglio di rebuy
+
+const LIVELLI = [
+  {sb:   50, bb:  100, min:30},
+  {sb:  100, bb:  200, min:18},
+  {sb:  150, bb:  300, min:18},
+  {sb:  200, bb:  400, min:18},
+  {sb:  300, bb:  600, min:18},
+  {sb:  400, bb:  800, min:18},
+  {sb:  500, bb: 1000, min:15, tardiva:true},
+  {sb:  600, bb: 1200, min:15, tardiva:true},
+  {sb:  700, bb: 1400, min:15, tardiva:true},
+  {sb:  800, bb: 1600, min:15, tardiva:true},
+  {sb: 1000, bb: 2000, min:15, tardiva:true},
+  {sb: 1200, bb: 2400, min:10, tardiva:true},
+  {sb: 1500, bb: 3000, min:10, tardiva:true},
+  {sb: 2000, bb: 4000, min:10, tardiva:true},
+  {sb: 2500, bb: 5000, min:10, tardiva:true},
+  {sb: 3000, bb: 6000, min:10, tardiva:true},
+  {sb: 4000, bb: 8000, min:10, tardiva:true},
+  {sb: 5000, bb:10000, min:10, tardiva:true},
+];
+const PRIMA_TARDIVA = LIVELLI.findIndex(l => l.tardiva);
+const CIRC = 2 * Math.PI * 82;
+
+let FICHE_BUY = 10000;
+let FICHE_ADD = 20000;
+let PREMI = [50, 30, 20];                      // percentuali del montepremi, dal 1° in giù
+let stato = { livello:0, restano:LIVELLI[0].min*60, marcia:false, giocatori:[] };
+
+/* ---------- memoria locale: stessa chiave di prima, il torneo in corso resta ---------- */
+function salva(){
+  try{ localStorage.setItem("ludopatia", JSON.stringify({...stato, FICHE_BUY, FICHE_ADD, PREMI, struttura:2})); }catch(e){}
+}
+function carica(){
+  try{
+    const s = JSON.parse(localStorage.getItem("ludopatia") || "null");
+    if (!s || !Array.isArray(s.giocatori)) return;
+    if (s.FICHE_BUY) FICHE_BUY = s.FICHE_BUY;
+    if (s.FICHE_ADD) FICHE_ADD = s.FICHE_ADD;
+    if (Array.isArray(s.PREMI) && s.PREMI.length >= 1 && s.PREMI.length <= 6
+        && s.PREMI.every(x => Number.isInteger(x) && x >= 0)
+        && s.PREMI.reduce((a,b) => a+b, 0) === 100) PREMI = s.PREMI;
+    // struttura 2: tolto il 250/500 (era il livello 5). Un torneo salvato prima
+    // e già oltre quel livello scala di uno, così resta sugli stessi bui.
+    let liv = s.livello|0;
+    if (s.struttura !== 2 && liv > 4) liv--;
+    stato = { livello:Math.min(LIVELLI.length-1, liv), restano:s.restano|0, marcia:false,
+              giocatori:s.giocatori.map(normalizza) };
+  }catch(e){}
+}
+function normalizza(g){
+  if (typeof g.rebuy === "number"){ const n=g.rebuy; g.rebuy={}; if(n) g.rebuy[TAGLI[0]]=n; }
+  if (!g.rebuy || typeof g.rebuy !== "object") g.rebuy = {};
+  g.addon = !!g.addon; g.fuori = !!g.fuori; g.conferma = false;
+  return g;
+}
+
+/* ---------- conti ---------- */
+const num      = (n) => Math.round(n).toLocaleString("it-IT");
+const nRebuy   = (g) => TAGLI.reduce((s,v) => s + (g.rebuy[v]||0), 0);
+const ficheReb = (g) => TAGLI.reduce((s,v) => s + (g.rebuy[v]||0)*v, 0);
+const ficheDi  = (g) => FICHE_BUY + ficheReb(g) + (g.addon ? FICHE_ADD : 0);
+const spesaDi  = (g) => QUOTA * (1 + nRebuy(g) + (g.addon ? 1 : 0));
+const mmss = (s) => String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
+const durata = (s) => {
+  const m = Math.floor(s/60), h = Math.floor(m/60);
+  return h ? `${h} h ${String(m%60).padStart(2,"0")}` : `${m} min`;
+};
+
+/* ---------- numeri a parole, per l'annuncio ---------- */
+const _U=["zero","uno","due","tre","quattro","cinque","sei","sette","otto","nove"];
+const _D=["dieci","undici","dodici","tredici","quattordici","quindici","sedici","diciassette","diciotto","diciannove"];
+const _X=["","","venti","trenta","quaranta","cinquanta","sessanta","settanta","ottanta","novanta"];
+function aParole(n){
+  n = Math.round(n);
+  if (n < 10) return _U[n];
+  if (n < 20) return _D[n-10];
+  if (n < 100){
+    const d = Math.floor(n/10), u = n%10;
+    let b = _X[d];
+    if (u === 1 || u === 8) b = b.slice(0,-1);
+    return b + (u ? _U[u] : "");
+  }
+  if (n < 1000){
+    const c = Math.floor(n/100), r = n%100;
+    return (c===1 ? "cento" : _U[c]+"cento") + (r ? aParole(r) : "");
+  }
+  if (n < 1000000){
+    const m = Math.floor(n/1000), r = n%1000;
+    return (m===1 ? "mille" : aParole(m)+"mila") + (r ? aParole(r) : "");
+  }
+  return String(n);
+}
+
+/* ---------- struttura: costruita una volta, poi solo classi ---------- */
+const celle = LIVELLI.map((L,i) => {
+  const li = document.createElement("li");
+  if (L.tardiva) li.classList.add("tardiva");
+  li.innerHTML = `<span class="n">Liv. ${i+1}</span><span class="bb">${num(L.sb)}/${num(L.bb)}</span><span class="m">${L.min} min</span>`;
+  $("livelli").appendChild(li);
+  return li;
+});
+let livelloVisto = -1;
+
+/* ---------- cronometro ---------- */
+function disegnaOrologio(){
+  const i = stato.livello, L = LIVELLI[i], P = LIVELLI[i+1];
+  const r = Math.max(0, stato.restano), tot = L.min*60;
+
+  $("tempo").textContent = mmss(r);
+  $("arco").style.strokeDasharray = CIRC.toFixed(1);
+  $("arco").style.strokeDashoffset = (CIRC * (1 - Math.min(1, r/tot))).toFixed(1);
+  $("livello").textContent = `Livello ${i+1} / ${LIVELLI.length}`;
+  $("stato").textContent = stato.marcia ? `${L.min} min a livello` : "in pausa · tocca il tempo";
+  $("bui").textContent = num(L.sb) + " / " + num(L.bb);
+  $("prossimi").innerHTML = P
+    ? `Prossimo <b>${num(P.sb)} / ${num(P.bb)}</b> · ${P.min} min`
+    : "Ultimo livello";
+
+  let gia = Math.max(0, tot - r);
+  for (let k = 0; k < i; k++) gia += LIVELLI[k].min*60;
+  $("trascorso").textContent = durata(gia);
+  if (L.tardiva){
+    $("tard-eti").textContent = "Tardiva";
+    $("tardiva").textContent = "in corso";
+  } else {
+    let manca = r;
+    for (let k = i+1; k < PRIMA_TARDIVA; k++) manca += LIVELLI[k].min*60;
+    $("tard-eti").textContent = "Tardiva tra";
+    $("tardiva").textContent = durata(manca);
+  }
+
+  $("fase").textContent = L.tardiva ? "Tardiva" : "Registrazione aperta";
+  $("fase").classList.toggle("tardiva", !!L.tardiva);
+  $("corsa").textContent = stato.marcia ? "In corso" : "In pausa";
+  $("corsa").classList.toggle("corre", stato.marcia);
+  document.body.classList.toggle("allarme", r <= 60 && stato.marcia);
+  document.body.classList.toggle("pausa", !stato.marcia);
+  $("via").textContent = stato.marcia ? "Pausa" : "Avvia";
+
+  // modalità tavolo
+  $("v-livello").innerHTML = `Livello ${i+1} di ${LIVELLI.length}` + (L.tardiva ? " · <b>tardiva</b>" : "");
+  $("v-tempo").textContent = mmss(r);
+  $("v-bui").textContent = $("bui").textContent;
+  $("v-prossimi").innerHTML = $("prossimi").innerHTML;
+  $("v-barra").style.width = (100 * Math.min(1, r/tot)).toFixed(2) + "%";
+  $("v-via").textContent = stato.marcia ? "Pausa" : "Avvia";
+  $("v-tard-eti").textContent = $("tard-eti").textContent;
+  $("v-tard").textContent = $("tardiva").textContent;
+
+  $("prec").disabled = i === 0;
+  $("succ").disabled = i === LIVELLI.length-1;
+
+  if (livelloVisto !== i){
+    celle.forEach((c,k) => { c.classList.toggle("ora", k===i); c.classList.toggle("passato", k<i); });
+    const s = $("livelli"), c = celle[i];
+    s.scrollLeft = Math.max(0, c.offsetLeft - s.offsetLeft - s.clientWidth/2 + c.offsetWidth/2);
+    livelloVisto = i;
+  }
+}
+
+function vaiA(n){
+  stato.livello = Math.max(0, Math.min(LIVELLI.length-1, n));
+  stato.restano = LIVELLI[stato.livello].min*60;
+  disegnaOrologio(); disegna(); salva();
+}
+
+/* ---------- annuncio: tre bip, poi la voce ---------- */
+let audio = null;
+function sbloccaAudio(){
+  try{ audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === "suspended") audio.resume(); }catch(e){}
+}
+function parla(f){
+  if (!("speechSynthesis" in window)) return;
+  try{
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(f);
+    u.lang = "it-IT"; u.rate = .95;
+    const v = speechSynthesis.getVoices().find(x => x.lang && x.lang.startsWith("it"));
+    if (v) u.voice = v;
+    setTimeout(() => speechSynthesis.speak(u), 750);   // dopo i bip, non sopra
+  }catch(e){}
+}
+/* un minuto alla fine: un bip solo, poi la voce */
+function avviso(){ bip([660]); parla("Un minuto."); }
+function bip(note = [880, 880, 1320]){
+  try{
+    sbloccaAudio();
+    note.forEach((hz,i) => {
+      const t = i * .22;
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.frequency.value = hz;
+      o.connect(g); g.connect(audio.destination);
+      g.gain.setValueAtTime(.0001, audio.currentTime+t);
+      g.gain.exponentialRampToValueAtTime(.28, audio.currentTime+t+.02);
+      g.gain.exponentialRampToValueAtTime(.0001, audio.currentTime+t+.18);
+      o.start(audio.currentTime+t); o.stop(audio.currentTime+t+.2);
+    });
+  }catch(e){}
+}
+function annuncia(){
+  bip();
+  const i = stato.livello, L = LIVELLI[i];
+  let f = `Livello ${aParole(i+1)}. Bui ${aParole(L.sb)}, ${aParole(L.bb)}. ${aParole(L.min)} minuti.`;
+  if (i === PRIMA_TARDIVA) f += " Comincia la tardiva.";
+  if (i === LIVELLI.length-1) f += " Ultimo livello.";
+  parla(f);
+}
+
+/* ---------- schermo acceso mentre il torneo corre ---------- */
+let blocco = null;
+async function schermo(){
+  try{
+    if (stato.marcia && !blocco && "wakeLock" in navigator && document.visibilityState === "visible"){
+      blocco = await navigator.wakeLock.request("screen");
+      blocco.addEventListener("release", () => { blocco = null; });
+    } else if (!stato.marcia && blocco){ await blocco.release(); blocco = null; }
+  }catch(e){ blocco = null; }
+}
+document.addEventListener("visibilitychange", schermo);
+
+/* ---------- il tempo si misura sull'orologio del sistema:
+   una scheda in secondo piano rallenta i timer, ma i secondi passati restano quelli ---------- */
+let rif = null;
+setInterval(() => {
+  if (!stato.marcia){ rif = null; return; }
+  const ora = Date.now();
+  if (rif === null){ rif = ora; return; }
+  let passati = Math.floor((ora - rif) / 1000);
+  if (passati <= 0) return;
+  rif += passati * 1000;
+  const prima = stato.restano;
+  let cambiato = false;
+  while (passati > 0 && stato.marcia){
+    const usa = Math.min(passati, Math.max(0, stato.restano));
+    stato.restano -= usa; passati -= usa;
+    if (stato.restano <= 0){
+      if (stato.livello < LIVELLI.length-1){
+        stato.livello++; stato.restano = LIVELLI[stato.livello].min*60; cambiato = true;
+      } else { stato.restano = 0; stato.marcia = false; schermo(); }
+    }
+  }
+  if (cambiato){ annuncia(); disegna(); }
+  else if (prima > 60 && stato.restano <= 60 && stato.restano > 0) avviso();
+  disegnaOrologio(); salva();
+}, 250);
+
+/* ---------- giocatori e cassa ---------- */
+function aggiungi(nome){
+  nome = (nome||"").trim().replace(/\s+/g," ");
+  if (!nome) return;
+  if (stato.giocatori.some(g => g.nome.toLowerCase() === nome.toLowerCase())) return;
+  stato.giocatori.push({ nome, rebuy:{}, addon:false, fuori:false, conferma:false });
+  disegna(); salva();
+}
+
+function bottone(testo, dati, classe){
+  const b = document.createElement("button");
+  b.type = "button";
+  if (classe) b.className = classe;
+  Object.assign(b.dataset, dati);
+  b.textContent = testo;
+  return b;
+}
+
+function disegna(){
+  const l = $("lista");
+  l.textContent = "";
+  if (!stato.giocatori.length){
+    const v = document.createElement("div");
+    v.id = "vuoto";
+    v.textContent = "Nessun giocatore. Scrivi un nome qui sopra e premi Aggiungi: ogni iscritto parte con il buy-in.";
+    l.appendChild(v);
+  }
+
+  stato.giocatori.forEach((g,i) => {
+    const d = document.createElement("div");
+    d.className = "gioc" + (g.fuori ? " fuori" : "");
+
+    const chi = document.createElement("div");
+    chi.className = "chi";
+    const nome = document.createElement("b"); nome.textContent = g.nome;
+    const meta = document.createElement("span");
+    const nr = nRebuy(g);
+    meta.innerHTML = `<em>${num(ficheDi(g))}</em> fiche · <strong>${spesaDi(g)} €</strong>`
+      + (nr ? ` · ${nr} rebuy` : "") + (g.addon ? " · add-on" : "") + (g.fuori ? " · fuori" : "");
+    chi.append(nome, meta);
+
+    const reb = document.createElement("div");
+    reb.className = "reb";
+    TAGLI.forEach(v => {
+      const b = bottone("+" + (v/1000) + "k", {a:"piu", v, i}, g.rebuy[v] ? "usato" : "");
+      if (g.rebuy[v]){ const s = document.createElement("small"); s.textContent = "×" + g.rebuy[v]; b.appendChild(s); }
+      b.title = `Rebuy da ${num(v)} fiche, 10 €`;
+      reb.appendChild(b);
+    });
+    const meno = bottone("−", {a:"meno", i});
+    meno.disabled = !nr; meno.title = "Togli l'ultimo rebuy"; meno.setAttribute("aria-label", "Togli un rebuy");
+    reb.appendChild(meno);
+
+    const az = document.createElement("div");
+    az.className = "azioni";
+    az.append(
+      bottone(g.addon ? "add-on ✓" : "add-on", {a:"addon", i}, g.addon ? "addon" : ""),
+      bottone(g.fuori ? "rientra" : "fuori", {a:"esce", i}, g.fuori ? "esce" : ""),
+      bottone(g.conferma ? "elimino?" : "✕", {a:"via", i}, "rischio" + (g.conferma ? " armato" : ""))
+    );
+    az.lastChild.title = "Cancella dal registro";
+
+    d.append(chi, reb, az);
+    l.appendChild(d);
+  });
+
+  /* --- cassa --- */
+  const G = stato.giocatori, n = G.length;
+  const inGioco = G.filter(g => !g.fuori).length;
+  const reb  = G.reduce((s,g) => s + nRebuy(g), 0);
+  const add  = G.filter(g => g.addon).length;
+  const fBuy = n * FICHE_BUY;
+  const fReb = G.reduce((s,g) => s + ficheReb(g), 0);
+  const fAdd = add * FICHE_ADD;
+  const fTot = fBuy + fReb + fAdd;
+  const soldi = G.reduce((s,g) => s + spesaDi(g), 0);
+
+  $("f-buy").textContent = num(fBuy);
+  $("f-reb").textContent = num(fReb);
+  $("f-add").textContent = num(fAdd);
+  $("f-tot").textContent = num(fTot);
+  $("c-buy").textContent = n ? `${n} × ${num(FICHE_BUY)}` : "";
+  $("c-reb").textContent = reb ? `${reb} rebuy` : "";
+  $("c-add").textContent = add ? `${add} × ${num(FICHE_ADD)}` : "";
+  [["b-buy",fBuy],["b-reb",fReb],["b-add",fAdd]].forEach(([id,v]) => {
+    $(id).style.flex = `${v} 1 0`; $(id).hidden = !v;
+  });
+
+  $("t-gioc").textContent = n ? `${inGioco}` : "0";
+  $("t-gioc-sub").textContent = n ? `in gioco su ${n} iscritt${n===1?"o":"i"}` : "nessun iscritto";
+  $("t-soldi").textContent = num(soldi) + " €";
+  $("t-soldi-sub").textContent = `${soldi/QUOTA} ingress${soldi/QUOTA===1?"o":"i"} da ${QUOTA} €`;
+  $("t-reb").textContent = reb;
+  $("t-reb-sub").textContent = `${add} add-on`;
+  if (inGioco){
+    const medio = fTot / inGioco, bb = LIVELLI[stato.livello].bb;
+    $("t-medio").textContent = num(medio);
+    $("t-medio-sub").textContent = `${(medio/bb).toLocaleString("it-IT",{maximumFractionDigits:1})} big blind`;
+  } else {
+    $("t-medio").textContent = "—";
+    $("t-medio-sub").textContent = "tra chi è in gioco";
+  }
+  $("v-gioc").textContent = n ? `${inGioco} / ${n}` : "0";
+  $("v-medio").textContent = $("t-medio").textContent;
+  $("v-soldi").textContent = $("t-soldi").textContent;
+  disegnaPremi(soldi);
+  disegnaValore(soldi, fTot, inGioco);
+  if (document.activeElement !== $("set-buy")) $("set-buy").value = FICHE_BUY;
+  if (document.activeElement !== $("set-add")) $("set-add").value = FICHE_ADD;
+}
+
+/* ---------- valore in euro: soldi incassati ÷ fiche in gioco ----------
+   Buy-in, rebuy e add-on costano tutti 10 €, ma i rebuy da 15-35k e l'add-on da 20k
+   danno più fiche del buy-in da 10k: ogni ingresso così "inflaziona" le fiche
+   e il buio vale meno euro. Il conto giusto è sul totale, non sul buy-in. */
+const eur = (v) => v.toLocaleString("it-IT", { style:"currency", currency:"EUR",
+  minimumFractionDigits:2, maximumFractionDigits: v > 0 && v < 0.1 ? 3 : 2 });
+function disegnaValore(soldi, fTot, inGioco){
+  const i = stato.livello, L = LIVELLI[i], P = LIVELLI[i+1];
+  const base = FICHE_BUY ? QUOTA / FICHE_BUY : 0;          // euro per fiche al buy-in
+  const t = $("e-tasso");
+  t.classList.remove("giu", "su");
+  $("e-bb-sub").textContent = `${num(L.bb)} fiche`;
+  $("e-sb-sub").textContent = `${num(L.sb)} fiche`;
+  $("e-mille-sub").textContent = base ? `al buy-in ${eur(1000*base)}` : "—";
+  if (!fTot || !soldi){
+    ["e-bb","e-sb","e-mille","v-euro"].forEach(id => $(id).textContent = "—");
+    t.textContent = "—";
+    $("e-nota").textContent = "Aggiungi i giocatori: il valore si calcola dividendo gli euro incassati per le fiche in gioco.";
+    return;
+  }
+  const r = soldi / fTot;                                  // euro per fiche, adesso
+  $("e-bb").textContent = eur(L.bb * r);
+  $("e-sb").textContent = eur(L.sb * r);
+  $("e-mille").textContent = eur(1000 * r);
+  $("v-euro").textContent = $("e-bb").textContent;
+
+  const scarto = base ? 1 - r / base : 0;                  // >0: fiche svalutate
+  const pct = Math.round(Math.abs(scarto) * 100);
+  let f = `<b>${num(fTot)}</b> fiche in gioco per <b>${num(soldi)} €</b>.`;
+  if (pct >= 1 && scarto > 0){
+    t.textContent = `−${pct}% sul buy-in`; t.classList.add("giu");
+    f += ` Rebuy e add-on danno più fiche per ${QUOTA} € del buy-in, quindi ogni fiche vale il <b>${pct}% in meno</b>.`;
+  } else if (pct >= 1){
+    t.textContent = `+${pct}% sul buy-in`; t.classList.add("su");
+    f += ` Rebuy e add-on danno meno fiche per ${QUOTA} € del buy-in, quindi ogni fiche vale il <b>${pct}% in più</b>.`;
+  } else {
+    t.textContent = "come al buy-in";
+  }
+  if (P) f += ` Al livello dopo il big blind vale <b>${eur(P.bb * r)}</b>.`;
+  if (inGioco) f += ` Lo stack medio vale <b>${eur(soldi / inGioco)}</b>.`;
+  $("e-nota").innerHTML = f;
+}
+
+/* ---------- premi, a mano: alzi un posto e gli altri scendono in proporzione ----------
+   Il totale resta sempre 100%. Il riferimento per la proporzione si fissa quando
+   prendi il cursore, così trascinando avanti e indietro non si accumulano arrotondamenti. */
+const COL_PREMI = ["var(--p1)","var(--p2)","var(--p3)","var(--p4)","var(--p5)","var(--p6)"];
+const MAX_POSTI = COL_PREMI.length, CT = 2 * Math.PI * 80;
+let soldiPremi = 0, basePremi = null, attivo = -1;
+
+// interi che sommano a `totale`, proporzionali ai pesi (in parti uguali se sono tutti zero)
+function ripartisci(pesi, totale){
+  const s = pesi.reduce((a,b) => a+b, 0);
+  const grezzi = pesi.map(p => s ? p * totale / s : totale / pesi.length);
+  const interi = grezzi.map(Math.floor);
+  const resto = totale - interi.reduce((a,b) => a+b, 0);
+  grezzi.map((g,i) => [g - interi[i], i]).sort((a,b) => b[0] - a[0])
+        .slice(0, resto).forEach(([,i]) => interi[i]++);
+  return interi;
+}
+function ribilancia(k, v, base){
+  if (base.length === 1){ PREMI = [100]; return; }
+  v = Math.max(0, Math.min(100, Math.round(v)));
+  const altri = ripartisci(base.filter((_,j) => j !== k), 100 - v);
+  PREMI = base.map((_,j) => j === k ? v : altri[j < k ? j : j-1]);
+}
+// in euro, arrotondati all'euro: gli spiccioli vanno al primo
+function quotePremi(soldi){
+  const q = PREMI.map(x => Math.floor(soldi * x / 100));
+  q[0] += soldi - q.reduce((a,b) => a+b, 0);
+  return q;
+}
+function costruisciPremi(){
+  const p = $("premi"), svg = $("torta");
+  p.textContent = "";
+  svg.querySelectorAll(".fetta").forEach(c => c.remove());
+  PREMI.forEach((_,k) => {
+    const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    c.setAttribute("class", "fetta");
+    c.setAttribute("cx", "100"); c.setAttribute("cy", "100"); c.setAttribute("r", "80");
+    c.style.stroke = COL_PREMI[k];
+    svg.appendChild(c);
+    const r = document.createElement("div");
+    r.className = "premio-riga"; r.dataset.k = k;
+    r.style.setProperty("--c", COL_PREMI[k]);
+    r.innerHTML = `<label class="pos" for="premio-${k}">${k+1}° posto</label><span class="pct"></span><b></b>`
+      + `<input type="range" id="premio-${k}" data-k="${k}" min="0" max="100" step="1">`;
+    p.appendChild(r);
+  });
+}
+function aggiornaPremi(){
+  if ($("premi").children.length !== PREMI.length) costruisciPremi();
+  const n = PREMI.length, q = quotePremi(soldiPremi);
+  let cum = 0;
+  $("torta").querySelectorAll(".fetta").forEach((c,k) => {
+    const gap = n > 1 && PREMI[k] > 0 ? 2.5 : 0;
+    const l = Math.max(0, CT * PREMI[k] / 100 - gap);
+    c.style.strokeDasharray = `${l.toFixed(2)} ${(CT - l).toFixed(2)}`;
+    c.style.strokeDashoffset = (-(CT * cum / 100 + gap / 2)).toFixed(2);
+    c.classList.toggle("attiva", k === attivo);
+    cum += PREMI[k];
+  });
+  [...$("premi").children].forEach((r,k) => {
+    const inp = r.querySelector("input");
+    if (+inp.value !== PREMI[k]) inp.value = PREMI[k];
+    inp.setAttribute("aria-valuetext", `${PREMI[k]} per cento, ${q[k]} euro`);
+    r.style.setProperty("--v", PREMI[k] + "%");
+    r.querySelector(".pct").textContent = PREMI[k] + "%";
+    r.querySelector("b").textContent = num(q[k]) + " €";
+    r.classList.toggle("attiva", k === attivo);
+  });
+
+  const premiati = `${n} premiat${n === 1 ? "o" : "i"}`;
+  if (attivo >= 0 && attivo < n){
+    $("ct-eti").textContent = `${attivo+1}° posto`;
+    $("ct-euro").textContent = num(q[attivo]) + " €";
+    $("ct-pct").textContent = `${PREMI[attivo]}% del montepremi`;
+  } else {
+    $("ct-eti").textContent = "Montepremi";
+    $("ct-euro").textContent = num(soldiPremi) + " €";
+    $("ct-pct").textContent = premiati;
+  }
+  $("n-posti").textContent = premiati;
+  $("posto-meno").disabled = n <= 1;
+  $("posto-piu").disabled = n >= MAX_POSTI;
+
+  const nota = $("premi-nota");
+  const k = PREMI.findIndex((x,j) => j > 0 && x > PREMI[j-1]);
+  nota.classList.toggle("avviso", k > 0);
+  if (k > 0) nota.innerHTML = `<b>Occhio</b> il ${k+1}° prende più del ${k}°.`;
+  else nota.textContent = "Muovi un cursore: gli altri premi si adattano da soli e il totale resta 100%.";
+}
+function disegnaPremi(soldi){ soldiPremi = soldi; aggiornaPremi(); }
+
+const premi = $("premi");
+const prendi = (e) => {
+  const inp = e.target.closest('input[type="range"]'); if (!inp) return;
+  attivo = +inp.dataset.k; basePremi = PREMI.slice(); aggiornaPremi();
+};
+premi.addEventListener("pointerdown", prendi);
+premi.addEventListener("focusin", prendi);
+premi.addEventListener("input", (e) => {
+  const inp = e.target.closest('input[type="range"]'); if (!inp) return;
+  const k = +inp.dataset.k;
+  if (!basePremi || attivo !== k){ attivo = k; basePremi = PREMI.slice(); }
+  ribilancia(k, +inp.value, basePremi);
+  aggiornaPremi(); salva();
+});
+premi.addEventListener("change", () => { basePremi = PREMI.slice(); });
+premi.addEventListener("focusout", () => { attivo = -1; basePremi = null; aggiornaPremi(); });
+$("posto-piu").addEventListener("click", () => {
+  if (PREMI.length >= MAX_POSTI) return;
+  PREMI = [...ripartisci(PREMI, 90), 10];
+  attivo = -1; aggiornaPremi(); salva();
+});
+$("posto-meno").addEventListener("click", () => {
+  if (PREMI.length <= 1) return;
+  PREMI = ripartisci(PREMI.slice(0, -1), 100);
+  attivo = -1; aggiornaPremi(); salva();
+});
+
+$("lista").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  const i = +b.dataset.i, g = stato.giocatori[i]; if (!g) return;
+  const a = b.dataset.a;
+  stato.giocatori.forEach((x,j) => { if (j !== i || a !== "via") x.conferma = false; });
+
+  if (a === "piu"){ g.rebuy[+b.dataset.v] = (g.rebuy[+b.dataset.v]||0) + 1; g.fuori = false; }
+  if (a === "meno"){
+    for (let k = TAGLI.length-1; k >= 0; k--){
+      const v = TAGLI[k];
+      if (g.rebuy[v]){ g.rebuy[v]--; if (!g.rebuy[v]) delete g.rebuy[v]; break; }
+    }
+  }
+  if (a === "addon") g.addon = !g.addon;
+  if (a === "esce") g.fuori = !g.fuori;
+  if (a === "via"){
+    if (!g.conferma) g.conferma = true;
+    else stato.giocatori.splice(i, 1);
+  }
+  disegna(); salva();
+});
+
+$("set-buy").addEventListener("change", (e) => { FICHE_BUY = Math.max(0, +e.target.value||0); disegna(); salva(); });
+$("set-add").addEventListener("change", (e) => { FICHE_ADD = Math.max(0, +e.target.value||0); disegna(); salva(); });
+
+/* ---------- modifica del tempo, dentro la pagina ---------- */
+function apriModifica(){
+  $("modifica").hidden = false;
+  $("errore").hidden = true;
+  $("nuovotempo").value = mmss(Math.max(0, stato.restano));
+  $("nuovotempo").focus(); $("nuovotempo").select();
+}
+function chiudiModifica(){ $("modifica").hidden = true; $("tempo").focus(); }
+$("tempo").addEventListener("click", apriModifica);
+$("annullatempo").addEventListener("click", chiudiModifica);
+$("modifica").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const s = $("nuovotempo").value.trim();
+  let sec = null;
+  const m = /^(\d{1,3})[:.](\d{1,2})$/.exec(s);
+  if (m && +m[2] < 60) sec = +m[1]*60 + +m[2];
+  else if (/^\d{1,3}$/.test(s)) sec = +s*60;
+  if (sec === null){ $("errore").hidden = false; return; }
+  stato.restano = sec; chiudiModifica(); disegnaOrologio(); salva();
+});
+$("nuovotempo").addEventListener("keydown", (e) => { if (e.key === "Escape") chiudiModifica(); });
+
+/* ---------- comandi ---------- */
+$("aggiungi").addEventListener("submit", (e) => {
+  e.preventDefault();
+  aggiungi($("nome").value);
+  $("nome").value = ""; $("nome").focus();
+});
+$("via").addEventListener("click", () => {
+  stato.marcia = !stato.marcia;
+  rif = stato.marcia ? Date.now() : null;
+  sbloccaAudio(); schermo();
+  disegnaOrologio(); salva();
+});
+$("prec").addEventListener("click", () => vaiA(stato.livello-1));
+$("succ").addEventListener("click", () => vaiA(stato.livello+1));
+$("piu1").addEventListener("click", () => { stato.restano += 60; disegnaOrologio(); salva(); });
+$("meno1").addEventListener("click", () => { stato.restano = Math.max(0, stato.restano-60); disegnaOrologio(); salva(); });
+$("azzera").addEventListener("click", () => { stato.restano = LIVELLI[stato.livello].min*60; disegnaOrologio(); salva(); });
+
+let nuovoArmato = null;
+$("nuovo").addEventListener("click", () => {
+  const b = $("nuovo");
+  if (!nuovoArmato){
+    b.textContent = "Confermi? Azzera tutto"; b.classList.add("armato");
+    nuovoArmato = setTimeout(() => { nuovoArmato = null; b.textContent = "Nuovo torneo"; b.classList.remove("armato"); }, 4000);
+    return;
+  }
+  clearTimeout(nuovoArmato); nuovoArmato = null;
+  b.textContent = "Nuovo torneo"; b.classList.remove("armato");
+  stato = { livello:0, restano:LIVELLI[0].min*60, marcia:false, giocatori:[] };
+  rif = null; livelloVisto = -1; schermo();
+  disegnaOrologio(); disegna(); salva();
+});
+
+/* ---------- modalità tavolo ---------- */
+function apriSala(){
+  $("sala").hidden = false;
+  document.body.style.overflow = "hidden";
+  try{ const p = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); if (p) p.catch(() => {}); }catch(e){}
+  disegnaOrologio(); disegna();
+  $("v-via").focus();
+}
+function chiudiSala(){
+  $("sala").hidden = true;
+  document.body.style.overflow = "";
+  try{ if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }catch(e){}
+  $("apri-sala").focus();
+}
+$("apri-sala").addEventListener("click", apriSala);
+$("chiudi-sala").addEventListener("click", chiudiSala);
+$("v-via").addEventListener("click", () => $("via").click());
+document.addEventListener("fullscreenchange", () => {
+  if (!document.fullscreenElement && !$("sala").hidden) chiudiSala();
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.target instanceof HTMLInputElement) return;
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const sulBottone = e.target instanceof HTMLButtonElement;
+  if (e.code === "Space" && !sulBottone){ e.preventDefault(); $("via").click(); }
+  else if (e.key === "Escape" && !$("sala").hidden) chiudiSala();
+  else if (e.key === "t" || e.key === "T") ($("sala").hidden ? apriSala : chiudiSala)();
+  else if (e.key === "ArrowLeft"){ e.preventDefault(); vaiA(stato.livello-1); }
+  else if (e.key === "ArrowRight"){ e.preventDefault(); vaiA(stato.livello+1); }
+});
+
+carica(); disegnaOrologio(); disegna();
+</script>
+
+</html>
